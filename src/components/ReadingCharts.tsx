@@ -4,13 +4,18 @@ import { autoGranularity, byHourOfDay, byWeekday, timeSeries } from '../lib/stat
 import type { BookSpan, ProgressCurve } from '../lib/stats.ts'
 import type { ReadingEvent } from '../lib/types.ts'
 import { BarChart, type BarDatum } from './BarChart.tsx'
+import { HeatmapChart } from './HeatmapChart/HeatmapChart.tsx'
 import { ProgressChart } from './ProgressChart/ProgressChart.tsx'
 import { TimelineChart } from './TimelineChart/TimelineChart.tsx'
 
-const GRANULARITIES: { value: Granularity; label: string }[] = [
+/** How the "Reading time" chart is shown: bars per day/week/month, or a calendar heatmap of days. */
+type View = Granularity | 'heatmap'
+
+const VIEWS: { value: View; label: string }[] = [
   { value: 'day', label: 'Daily' },
   { value: 'week', label: 'Weekly' },
   { value: 'month', label: 'Monthly' },
+  { value: 'heatmap', label: 'Heatmap' },
 ]
 
 const shortDay = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' })
@@ -48,11 +53,14 @@ interface Props {
 }
 
 export function ReadingCharts({ events, idPrefix, curves, spans }: Props) {
-  const [granularity, setGranularity] = useState<Granularity>(() => autoGranularity(events))
+  const [view, setView] = useState<View>(() => autoGranularity(events))
+  const granularity: Granularity = view === 'heatmap' ? 'day' : view
+
+  const buckets = useMemo(() => timeSeries(events, granularity), [events, granularity])
 
   const series: BarDatum[] = useMemo(
     () =>
-      timeSeries(events, granularity).map((b) => {
+      buckets.map((b) => {
         if (granularity === 'month') {
           return {
             label: shortMonth.format(b.start),
@@ -73,7 +81,7 @@ export function ReadingCharts({ events, idPrefix, curves, spans }: Props) {
           value: b.seconds,
         }
       }),
-    [events, granularity],
+    [buckets, granularity],
   )
 
   const hours: BarDatum[] = useMemo(
@@ -96,24 +104,24 @@ export function ReadingCharts({ events, idPrefix, curves, spans }: Props) {
     [events],
   )
 
-  const granularityName = GRANULARITIES.find((g) => g.value === granularity)?.label.toLowerCase()
+  const granularityName = VIEWS.find((v) => v.value === granularity)?.label.toLowerCase()
 
   return (
     <section className="section" aria-labelledby={`${idPrefix}-charts`}>
       <div className="section-header">
         <h2 id={`${idPrefix}-charts`}>Reading activity</h2>
         <fieldset className="segmented">
-          <legend className="visually-hidden">Reading time interval</legend>
-          {GRANULARITIES.map((g) => (
-            <label key={g.value}>
+          <legend className="visually-hidden">Reading time view</legend>
+          {VIEWS.map((v) => (
+            <label key={v.value}>
               <input
                 type="radio"
                 name={`${idPrefix}-granularity`}
-                value={g.value}
-                checked={granularity === g.value}
-                onChange={() => setGranularity(g.value)}
+                value={v.value}
+                checked={view === v.value}
+                onChange={() => setView(v.value)}
               />
-              <span>{g.label}</span>
+              <span>{v.label}</span>
             </label>
           ))}
         </fieldset>
@@ -121,14 +129,22 @@ export function ReadingCharts({ events, idPrefix, curves, spans }: Props) {
 
       <div className="chart-grid">
         <div className="chart-wide">
-          <BarChart
-            title="Reading time"
-            description={`Total reading time, ${granularityName}.`}
-            data={series}
-            labelHeader={
-              granularity === 'month' ? 'Month' : granularity === 'week' ? 'Week' : 'Day'
-            }
-          />
+          {view === 'heatmap' ? (
+            <HeatmapChart
+              title="Reading time"
+              description="Total reading time on each day. Each column is a week, starting on Monday."
+              days={buckets}
+            />
+          ) : (
+            <BarChart
+              title="Reading time"
+              description={`Total reading time, ${granularityName}.`}
+              data={series}
+              labelHeader={
+                granularity === 'month' ? 'Month' : granularity === 'week' ? 'Week' : 'Day'
+              }
+            />
+          )}
         </div>
         <BarChart
           title="Time of day"

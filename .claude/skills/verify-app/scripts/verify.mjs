@@ -333,6 +333,43 @@ try {
     const announced = await page.locator('.chart [aria-live=polite]').first().textContent()
     check('chart announces values via keyboard', Boolean(announced?.trim()), announced ?? '')
 
+    // Reading time heatmap: one cell per day, colored cells match the days in its data table, it
+    // opens at the most recent week, and the arrow keys announce a day.
+    await page.getByLabel('Heatmap').check({ force: true })
+    const heatmap = page.locator('.heatmap-chart')
+    const heatCells = await heatmap.locator('.heatmap-scroll .heatmap-cell').count()
+    const coloredCells = await heatmap
+      .locator('.heatmap-scroll .heatmap-cell:not(.level-0)')
+      .count()
+    await heatmap.locator('summary').click()
+    // The table renders on the toggle event, after the click resolves.
+    await heatmap.locator('tbody tr').first().waitFor()
+    const heatRows = await heatmap.locator('tbody tr').count()
+    check(
+      'heatmap colors one cell per reading day',
+      heatCells > 0 && coloredCells === heatRows,
+      `${heatCells} cells, ${coloredCells} colored, ${heatRows} table rows`,
+    )
+    const atEnd = await heatmap
+      .locator('.heatmap-scroll')
+      .evaluate((el) => el.scrollLeft + el.clientWidth >= el.scrollWidth - 1)
+    check('heatmap opens at the most recent week', atEnd)
+    await heatmap.locator('summary').click()
+    await heatmap.locator('.heatmap-scroll').focus()
+    await page.keyboard.press('ArrowUp')
+    const heatAnnounced = await heatmap.locator('[aria-live=polite]').textContent()
+    check(
+      'heatmap announces days via keyboard',
+      /\d{4}: /.test(heatAnnounced ?? ''),
+      heatAnnounced ?? '',
+    )
+    check('heatmap shows a tooltip for the focused day', await heatmap.locator('.chart-tooltip').isVisible())
+    await heatmap.screenshot({ path: join(SHOTS, 'heatmap-desktop-light.png') })
+    await page.getByLabel('Dark').check({ force: true })
+    await heatmap.screenshot({ path: join(SHOTS, 'heatmap-desktop-dark.png') })
+    await page.getByLabel('System').check({ force: true })
+    await page.getByLabel('Daily').check({ force: true })
+
     await page.getByRole('searchbox', { name: 'Search books' }).fill('earthsea')
     const filtered = await page.locator('.books-table tbody tr').count()
     check('search filters the table', filtered === 1, `got ${filtered} rows`)

@@ -1,0 +1,119 @@
+/* Weekday labels stay put; the weeks scroll sideways when they don't fit. */
+.heatmap-frame {
+  position: relative;
+  display: flex;
+}
+
+.heatmap-weekdays {
+  flex: none;
+  display: block;
+}
+
+.heatmap-scroll {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  /* Room for the active day's outline, which reaches past the edge cells. Keep in step with
+     INSET in HeatmapChart.tsx. */
+  padding: 2px;
+}
+
+.heatmap-weekdays {
+  margin-top: 2px;
+}
+
+.heatmap-scroll svg {
+  display: block;
+}
+
+.heatmap-scroll:focus {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* Older browsers drop this rule (no :focus-visible), so they keep the ring on any focus. */
+.heatmap-scroll:focus:not(:focus-visible) {
+  outline: none;
+}
+
+/* Sequential scale: one hue, more reading = further from the surface (darker in light mode,
+   lighter in dark mode). The steps are set in index.css as --heat-0 … --heat-4. */
+.heatmap-cell.level-0 {
+  fill: var(--heat-0);
+}
+
+.heatmap-cell.level-1 {
+  fill: var(--heat-1);
+}
+
+.heatmap-cell.level-2 {
+  fill: var(--heat-2);
+}
+
+.heatmap-cell.level-3 {
+  fill: var(--heat-3);
+}
+
+.heatmap-cell.level-4 {
+  fill: var(--heat-4);
+}
+
+.heatmap-active {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 2;
+  pointer-events: none;
+}
+
+.heatmap-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--text-secondary);
+  font-size: 0.8125rem;
+}
+
+.heatmap-legend li {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.heatmap-legend svg {
+  display: block;
+  flex: none;
+}
+
+@media (forced-colors: active) {
+  .heatmap-cell.level-1,
+  .heatmap-cell.level-2,
+  .heatmap-cell.level-3,
+  .heatmap-cell.level-4 {
+    fill: CanvasText;
+  }
+
+  .heatmap-cell.level-0 {
+    fill: Canvas;
+    stroke: GrayText;
+  }
+
+  .heatmap-cell.level-1 {
+    fill-opacity: 0.25;
+  }
+
+  .heatmap-cell.level-2 {
+    fill-opacity: 0.5;
+  }
+
+  .heatmap-cell.level-3 {
+    fill-opacity: 0.75;
+  }
+
+  .heatmap-active {
+    stroke: Highlight;
+  }
+}

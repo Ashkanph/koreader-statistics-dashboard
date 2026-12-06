@@ -28,6 +28,12 @@
   --cat-7: #6250d6;
   --cat-8: #e34948;
   --track: #cde2fb;
+  /* Heatmap: sequential blue, empty day first; steps 150/300/450/600 of the blue ramp. */
+  --heat-0: #ebeae6;
+  --heat-1: #b7d3f6;
+  --heat-2: #6da7ec;
+  --heat-3: #2a78d6;
+  --heat-4: #184f95;
   --icon: #b4b2aa;
   --context-line: #d3d1ca;
   --focus: #1c5cab;
@@ -73,6 +79,11 @@
     --cat-7: #9085e9;
     --cat-8: #e66767;
     --track: #184f95;
+    --heat-0: #2c2c2a;
+    --heat-1: #184f95;
+    --heat-2: #256abf;
+    --heat-3: #5598e7;
+    --heat-4: #9ec5f4;
     --icon: #5c5b56;
     --context-line: #3d3d3a;
     --focus: #86b6ef;
@@ -109,6 +120,11 @@
   --cat-7: #9085e9;
   --cat-8: #e66767;
   --track: #184f95;
+  --heat-0: #2c2c2a;
+  --heat-1: #184f95;
+  --heat-2: #256abf;
+  --heat-3: #5598e7;
+  --heat-4: #9ec5f4;
   --icon: #5c5b56;
   --context-line: #3d3d3a;
   --focus: #86b6ef;
@@ -972,6 +988,14 @@ h1 .badge {
 
 .no-flex-gap .sort-button > * + * {
   margin-left: 0.25rem;
+}
+
+.no-flex-gap .heatmap-legend li > * + * {
+  margin-left: 0.375rem;
+}
+
+.no-flex-gap .heatmap-legend > * {
+  margin: 0 1rem 0.25rem 0;
 }
 
 .no-flex-gap .timeline-labels a > * + * {

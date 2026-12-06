@@ -118,6 +118,42 @@ export function timeSeries(events: ReadingEvent[], granularity: Granularity): Bu
   return buckets
 }
 
+// Round durations the heatmap's color levels snap to, so the legend reads "15m–30m", not "13m–31m".
+const HEAT_STEPS = [
+  60, 300, 600, 900, 1200, 1800, 2700, 3600, 5400, 7200, 10800, 14400, 21600, 28800, 43200,
+]
+
+/**
+ * Lower bounds (in seconds) of the heatmap's color levels 2…4; level 1 is any reading below the
+ * first bound. Taken from the quartiles of the days with reading, snapped to round durations, so
+ * the levels spread evenly over the reader's own habits rather than over fixed hours.
+ */
+export function heatThresholds(seconds: number[]): number[] {
+  const values = seconds.filter((s) => s > 0).sort((a, b) => a - b)
+  if (values.length === 0) return [900, 1800, 3600]
+  const quantile = (q: number) => values[Math.min(values.length - 1, Math.floor(q * values.length))]
+  const thresholds: number[] = []
+  for (const q of [0.25, 0.5, 0.75]) {
+    const target = quantile(q)
+    const previous = thresholds.length ? thresholds[thresholds.length - 1] : 0
+    const candidates = HEAT_STEPS.filter((s) => s > previous)
+    // Nearest round step above the previous bound (or the largest step, if none is left).
+    const step = candidates.length
+      ? candidates.reduce((a, b) => (Math.abs(b - target) < Math.abs(a - target) ? b : a))
+      : previous * 2
+    thresholds.push(step)
+  }
+  return thresholds
+}
+
+/** Color level 0…4 of a day's reading time (0 = no reading). */
+export function heatLevel(seconds: number, thresholds: number[]): number {
+  if (seconds <= 0) return 0
+  let level = 1
+  for (const t of thresholds) if (seconds >= t) level++
+  return level
+}
+
 /** Reading time per hour of the day (index 0 = midnight). */
 export function byHourOfDay(events: ReadingEvent[]): number[] {
   const hours = new Array<number>(24).fill(0)
