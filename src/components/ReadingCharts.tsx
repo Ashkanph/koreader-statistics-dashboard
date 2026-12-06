@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import type { Granularity } from '../lib/dates.ts'
-import { autoGranularity, byHourOfDay, byWeekday, timeSeries } from '../lib/stats.ts'
+import { byHourOfDay, byWeekday, timeSeries } from '../lib/stats.ts'
 import type { BookSpan, ProgressCurve } from '../lib/stats.ts'
 import type { ReadingEvent } from '../lib/types.ts'
 import { BarChart, type BarDatum } from './BarChart.tsx'
@@ -11,11 +11,12 @@ import { TimelineChart } from './TimelineChart/TimelineChart.tsx'
 /** How the "Reading time" chart is shown: bars per day/week/month, or a calendar heatmap of days. */
 type View = Granularity | 'heatmap'
 
+// The heatmap comes first: it's the default view.
 const VIEWS: { value: View; label: string }[] = [
+  { value: 'heatmap', label: 'Heatmap' },
   { value: 'day', label: 'Daily' },
   { value: 'week', label: 'Weekly' },
   { value: 'month', label: 'Monthly' },
-  { value: 'heatmap', label: 'Heatmap' },
 ]
 
 const shortDay = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' })
@@ -53,7 +54,7 @@ interface Props {
 }
 
 export function ReadingCharts({ events, idPrefix, curves, spans }: Props) {
-  const [view, setView] = useState<View>(() => autoGranularity(events))
+  const [view, setView] = useState<View>('heatmap')
   const granularity: Granularity = view === 'heatmap' ? 'day' : view
 
   const buckets = useMemo(() => timeSeries(events, granularity), [events, granularity])

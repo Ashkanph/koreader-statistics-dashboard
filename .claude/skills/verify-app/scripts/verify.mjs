@@ -328,14 +328,16 @@ try {
     const sort = await page.locator('th[aria-sort]').getAttribute('aria-sort')
     check('sorting a column sets aria-sort', sort === 'descending', `aria-sort=${sort}`)
 
-    await page.locator('.chart-plot').first().focus()
+    // The first bar chart, and its own live region (the heatmap before it has one too).
+    const barChart = page.locator('.chart', { has: page.locator('.chart-plot') }).first()
+    await barChart.locator('.chart-plot').focus()
     await page.keyboard.press('End')
-    const announced = await page.locator('.chart [aria-live=polite]').first().textContent()
+    const announced = await barChart.locator('[aria-live=polite]').textContent()
     check('chart announces values via keyboard', Boolean(announced?.trim()), announced ?? '')
 
     // Reading time heatmap: one cell per day, colored cells match the days in its data table, it
     // opens at the most recent week, and the arrow keys announce a day.
-    await page.getByLabel('Heatmap').check({ force: true })
+    check('Reading time opens as a heatmap', await page.getByLabel('Heatmap').isChecked())
     const heatmap = page.locator('.heatmap-chart')
     const heatCells = await heatmap.locator('.heatmap-scroll .heatmap-cell').count()
     const coloredCells = await heatmap

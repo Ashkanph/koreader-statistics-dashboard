@@ -152,7 +152,7 @@ export function Dashboard({ library, year, onYearChange }: Props) {
         <StatTiles stats={stats} label="Reading overview" />
       </section>
 
-      {/* Keyed by year so the chart interval is picked again for the new time span. */}
+      {/* Keyed by year so the charts start fresh (heatmap view, scrolled to the end) for the new span. */}
       <ReadingCharts
         key={year ?? 'all'}
         events={view.events}

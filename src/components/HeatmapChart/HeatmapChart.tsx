@@ -28,6 +28,8 @@ const MONTH_H = 20
 const WEEKDAY_W = 32
 /** Padding of the scroll box (heatmap-chart.css), so the active day's outline isn't clipped. */
 const INSET = 2
+/** Rough width of one character of an 11px tick label, to tell whether a label fits. */
+const LABEL_CHAR_W = 7
 
 const longDay = new Intl.DateTimeFormat(undefined, {
   weekday: 'long',
@@ -223,11 +225,22 @@ export function HeatmapChart({ title, description, days }: Props) {
             >
               {width > 0 && (
                 <svg width={plotW} height={height} aria-hidden="true" onPointerMove={onPointerMove}>
-                  {months.map((m) => (
-                    <text key={m.col} className="chart-tick" x={m.col * pitch} y={MONTH_H - 8}>
-                      {m.label}
-                    </text>
-                  ))}
+                  {months.map((m) => {
+                    // A label near the end would run past the grid and be clipped: end it at
+                    // the grid's edge instead.
+                    const overflows = m.col * pitch + m.label.length * LABEL_CHAR_W > plotW
+                    return (
+                      <text
+                        key={m.col}
+                        className="chart-tick"
+                        x={overflows ? plotW : m.col * pitch}
+                        y={MONTH_H - 8}
+                        textAnchor={overflows ? 'end' : 'start'}
+                      >
+                        {m.label}
+                      </text>
+                    )
+                  })}
                   {cells}
                   {activePos && (
                     <rect

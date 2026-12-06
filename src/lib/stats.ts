@@ -100,18 +100,6 @@ export interface Bucket {
   seconds: number
 }
 
-/** Picks a granularity that keeps the number of bars readable for the span of the data. */
-export function autoGranularity(events: ReadingEvent[]): Granularity {
-  if (events.length === 0) return 'day'
-  const span = daysBetween(
-    new Date(events[0].start * 1000),
-    new Date(events[events.length - 1].start * 1000),
-  )
-  if (span <= 60) return 'day'
-  if (span <= 730) return 'week'
-  return 'month'
-}
-
 /** Reading time per day/week/month, including empty buckets between the first and last event. */
 export function timeSeries(events: ReadingEvent[], granularity: Granularity): Bucket[] {
   if (events.length === 0) return []
