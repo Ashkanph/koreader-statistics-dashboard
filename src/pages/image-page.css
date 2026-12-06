@@ -1,0 +1,175 @@
+/* ---------- Image page: options beside the preview ---------- */
+
+.image-layout {
+  display: grid;
+  grid-template-columns: minmax(16rem, 20rem) minmax(0, 1fr);
+  gap: 1.5rem;
+  align-items: start;
+}
+
+@media (max-width: 48rem) {
+  .image-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.image-options {
+  display: grid;
+  gap: 1.25rem;
+  padding: 1rem;
+}
+
+/* Beside a tall preview, keep the options (and the download button) in view. */
+@media (min-width: 48.01rem) {
+  .image-options {
+    position: sticky;
+    top: 1rem;
+  }
+}
+
+.option-group {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.option-group legend,
+.title-field label {
+  margin-bottom: 0.375rem;
+  padding: 0;
+  font-size: 0.875rem;
+  font-weight: 550;
+}
+
+.title-field {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.title-field input,
+.nested-select {
+  min-height: 2.5rem;
+  padding: 0.4rem 0.75rem;
+  border: 1px solid var(--axis);
+  border-radius: var(--radius-small);
+  background: var(--surface-raised);
+  color: var(--text);
+  font: inherit;
+}
+
+.nested-select {
+  min-height: 2rem;
+  margin: 0.25rem 0 0 1.75rem;
+  padding: 0.2rem 0.5rem;
+  font-size: 0.875rem;
+}
+
+.title-field input:focus,
+.nested-select:focus {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+
+/* Older browsers drop this rule (no :focus-visible), so they keep the ring on any focus. */
+.title-field input:focus:not(:focus-visible),
+.nested-select:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.option-actions {
+  display: flex;
+  gap: 1rem;
+  margin-bottom: 0.25rem;
+}
+
+.link-button {
+  padding: 0.25rem 0;
+  border: 0;
+  background: none;
+  color: var(--link);
+  font: inherit;
+  font-size: 0.875rem;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+  cursor: pointer;
+}
+
+.check-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2rem;
+  font-size: 0.9375rem;
+  cursor: pointer;
+}
+
+.check input {
+  flex: none;
+  width: 1.125rem;
+  height: 1.125rem;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.image-preview h2 {
+  margin-bottom: 0.75rem;
+}
+
+.snapshot-preview iframe {
+  display: block;
+  /* The border goes outside the width, so the page inside is exactly the screen width. */
+  box-sizing: content-box;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-small);
+  background: var(--page);
+  pointer-events: none;
+}
+
+/* ---------- The picture (rendered inside the preview frame) ---------- */
+
+.snapshot {
+  padding: 1rem;
+  background: var(--page);
+  color: var(--text);
+}
+
+.snapshot-desktop {
+  padding: 2rem;
+}
+
+.snapshot > * + * {
+  margin-top: 1rem;
+}
+
+.snapshot-header h1 {
+  font-size: 1.75rem;
+}
+
+.snapshot-header p {
+  margin-top: 0.25rem;
+  color: var(--text-secondary);
+}
+
+/* Pictures show content only: no controls, data tables or "?" buttons. */
+.snapshot .chart-table,
+.snapshot .info-tip,
+.snapshot .search,
+.snapshot .sort-indicator {
+  display: none;
+}
+
+/* The whole timeline, not a box that scrolls down. */
+.snapshot .timeline-scroll {
+  max-height: none;
+}
+
+.snapshot .section {
+  margin-top: 1.5rem;
+}

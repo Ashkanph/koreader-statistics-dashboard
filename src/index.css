@@ -383,6 +383,27 @@ h1:focus {
   background: var(--hover);
 }
 
+/* Icon before the text. The class can be on a link, too. */
+.button-with-icon,
+.page-heading-actions .button {
+  gap: 0.5rem;
+  text-decoration: none;
+}
+
+.button-with-icon svg,
+.page-heading-actions .button svg {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.page-heading-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 1rem;
+}
+
 /* Square, for an icon on its own. The class can be on a link, too. */
 .button-icon {
   width: 2.5rem;
@@ -1060,6 +1081,24 @@ h1 .badge {
 }
 
 /* Take the items' bottom margin back out of the container's own spacing. */
+.no-flex-gap .button-with-icon > * + *,
+.no-flex-gap .page-heading-actions .button > * + *,
+.no-flex-gap .check > * + * {
+  margin-left: 0.5rem;
+}
+
+.no-flex-gap .option-actions > * + * {
+  margin-left: 1rem;
+}
+
+.no-flex-gap .page-heading-actions > * {
+  margin: 0 1rem 1rem 0;
+}
+
+.no-flex-gap .page-heading-actions > :last-child {
+  margin-right: 0;
+}
+
 .no-flex-gap .page-heading-with-filter {
   margin-bottom: 0.5rem;
 }

@@ -9,6 +9,7 @@ import { useTheme } from './lib/theme.ts'
 import type { Library } from './lib/types.ts'
 import { BookPage } from './pages/BookPage.tsx'
 import { Dashboard } from './pages/Dashboard.tsx'
+import { ImagePage } from './pages/ImagePage.tsx'
 
 const EXAMPLE_FILE = 'example-statistics.sqlite3'
 const REPOSITORY_URL = 'https://github.com/Ashkanph/koreader-statistics-dashboard'
@@ -110,6 +111,8 @@ function App() {
           <FileDrop onFile={openFile} onExample={openExample} loading={loading} error={error} />
         ) : route.name === 'book' ? (
           <BookPage library={library} bookId={route.bookId} />
+        ) : route.name === 'image' ? (
+          <ImagePage library={library} year={year} onYearChange={setYear} />
         ) : (
           <Dashboard library={library} year={year} onYearChange={setYear} />
         )}

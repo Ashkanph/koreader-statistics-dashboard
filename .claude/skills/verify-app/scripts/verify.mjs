@@ -5,7 +5,7 @@
 //
 // Writes screenshots and report.json to .verify/, exits 1 if any check fails.
 
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { basename, join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { chromium } from 'playwright'
@@ -411,6 +411,55 @@ try {
       await yearSelect.inputValue(),
     )
     await yearSelect.selectOption({ label: 'All years' })
+
+    // Image page: the preview has no controls, follows the tile choices and the year, and the
+    // download is a PNG at twice the chosen screen width.
+    await page.getByRole('link', { name: 'Create image' }).click()
+    await page.waitForSelector('.snapshot-preview iframe')
+    const picture = page.frameLocator('.snapshot-preview iframe')
+    await picture.locator('.stat-tile').first().waitFor()
+    const controls = await picture
+      .locator('button:visible, input:visible, select:visible, summary:visible')
+      .evaluateAll((els) =>
+        els
+          // Legend entries of the pace chart are buttons drawn as plain labels.
+          .filter((el) => !el.closest('.progress-legend'))
+          .map((el) => el.outerHTML.slice(0, 60)),
+      )
+    check('image preview shows no controls', controls.length === 0, controls.join(' | '))
+    const allTiles = await picture.locator('.stat-tile').count()
+    await page.getByLabel('Notes', { exact: true }).uncheck()
+    const fewerTiles = await picture.locator('.stat-tile').count()
+    check('unchecking a tile leaves it out', fewerTiles === allTiles - 1, `${allTiles} → ${fewerTiles}`)
+    const imageYear = fixtureYears[0]
+    await page.getByLabel('Year', { exact: true }).selectOption(imageYear)
+    const pictureTitle = await picture.locator('.snapshot-header h1').textContent()
+    check('picture title names the year', pictureTitle?.includes(imageYear), pictureTitle ?? '')
+    for (const [size, width] of [
+      ['Mobile', 390],
+      ['Desktop', 1280],
+    ]) {
+      await page.getByLabel(size, { exact: true }).check({ force: true })
+      await picture.locator('.stat-tile').first().waitFor()
+      const [download] = await Promise.all([
+        page.waitForEvent('download'),
+        page.getByRole('button', { name: 'Download image' }).click(),
+      ])
+      const file = join(SHOTS, `image-${size.toLowerCase()}.png`)
+      await download.saveAs(file)
+      const png = readFileSync(file)
+      const isPng = png.subarray(1, 4).toString() === 'PNG'
+      const pngWidth = png.readUInt32BE(16)
+      check(
+        `${size} image downloads as a PNG at 2× width`,
+        isPng && pngWidth === width * 2,
+        `${download.suggestedFilename()}: ${pngWidth}px wide`,
+      )
+    }
+    await shot(page, 'image-page-desktop-light')
+    await page.getByLabel('Year', { exact: true }).selectOption({ label: 'All years' })
+    await page.getByRole('link', { name: 'Back to the dashboard' }).click()
+    await page.waitForSelector('.stat-tiles')
 
     await page.getByRole('searchbox', { name: 'Search books' }).fill('earthsea')
     const filtered = await page.locator('.books-table tbody tr').count()

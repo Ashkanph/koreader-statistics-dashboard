@@ -22,6 +22,8 @@ export type IconName =
   | 'bookmark'
   | 'help'
   | 'github'
+  | 'image'
+  | 'download'
 
 /** Decorative icon: its text label or the parent's aria-label names it, so it's hidden from assistive tech. */
 export function Icon({ name, className = 'icon' }: { name: IconName; className?: string }) {
