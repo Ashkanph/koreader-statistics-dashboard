@@ -20,6 +20,8 @@ export interface Book {
   /** 0..1, readPages / pages, capped at 1. */
   progress: number
   finished: boolean
+  /** Unix timestamp (seconds) of the page read that made the book count as finished. */
+  finishedAt: number | null
   highlights: number | null
   notes: number | null
   md5: string | null

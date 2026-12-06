@@ -1,5 +1,5 @@
 import type { Database, SqlJsStatic, SqlValue } from 'sql.js'
-import { dayKey } from './dates.ts'
+import { bookActivity, finishedAt, isFinished, readProgress } from './library.ts'
 import type { Book, Library, ReadingEvent } from './types.ts'
 
 /** A problem with the selected file, with a message that can be shown to the user. */
@@ -144,20 +144,7 @@ function readLibrary(db: Database, fileName: string): Library {
     else firstReads.set(id, [Number(start)])
   }
 
-  const activity = new Map<
-    number,
-    { totalTime: number; firstRead: number; lastRead: number; days: Set<string> }
-  >()
-  for (const e of events) {
-    let a = activity.get(e.bookId)
-    if (!a) {
-      a = { totalTime: 0, firstRead: e.start, lastRead: e.start, days: new Set() }
-      activity.set(e.bookId, a)
-    }
-    a.totalTime += e.duration
-    a.lastRead = e.start
-    a.days.add(dayKey(e.start))
-  }
+  const activity = bookActivity(events)
 
   const books: Book[] = []
   for (const r of rows(
@@ -170,7 +157,7 @@ function readLibrary(db: Database, fileName: string): Library {
     if (!a) continue
     const pages = num(r[5]) ?? 0
     const readPages = firstReads.get(id)?.length ?? 0
-    const progress = pages > 0 ? Math.min(readPages / pages, 1) : 0
+    const progress = readProgress(readPages, pages)
     books.push({
       id,
       title: text(r[1]) ?? 'Untitled',
@@ -180,7 +167,8 @@ function readLibrary(db: Database, fileName: string): Library {
       pages,
       readPages,
       progress: progress,
-      finished: pages > 0 && progress > 0.95, // An ideal way: readPages >= pages
+      finished: isFinished(progress),
+      finishedAt: finishedAt(firstReads.get(id) ?? [], pages),
       highlights: num(r[6]),
       notes: num(r[7]),
       md5: text(r[8]),
@@ -188,7 +176,7 @@ function readLibrary(db: Database, fileName: string): Library {
       totalTime: a.totalTime,
       firstRead: a.firstRead,
       lastRead: a.lastRead,
-      readingDays: a.days.size,
+      readingDays: a.readingDays,
     })
   }
 

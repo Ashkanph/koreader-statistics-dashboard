@@ -150,6 +150,24 @@ export async function makeFixtures(dir) {
          ) s ON s.id_book = book.id WHERE pages > 0 AND 1.0 * n / pages > 0.95`,
       )[0].values[0][0],
     ),
+    // Per local year, like the dashboard's year filter: books with reading in the year, and pages
+    // first read in it.
+    byYear: Object.fromEntries(
+      db
+        .exec(
+          `WITH yb AS (
+             SELECT DISTINCT strftime('%Y', start_time, 'unixepoch', 'localtime') y, id_book
+             FROM page_stat
+           ), firsts AS (
+             SELECT strftime('%Y', min(start_time), 'unixepoch', 'localtime') y
+             FROM page_stat GROUP BY id_book, page
+           )
+           SELECT y, (SELECT count(*) FROM yb WHERE yb.y = years.y),
+                  (SELECT count(*) FROM firsts WHERE firsts.y = years.y)
+           FROM (SELECT DISTINCT y FROM yb) years ORDER BY y`,
+        )[0]
+        .values.map(([y, books, pages]) => [y, { books: Number(books), pagesRead: Number(pages) }]),
+    ),
   }
   writeFileSync(join(dir, 'statistics.sqlite3'), asWal(db.export()))
   db.close()

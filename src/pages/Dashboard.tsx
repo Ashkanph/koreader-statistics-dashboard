@@ -1,10 +1,11 @@
-import { useMemo } from 'react'
+import { useId, useMemo } from 'react'
 import { BooksTable } from '../components/BooksTable.tsx'
 import { ReadingCharts } from '../components/ReadingCharts.tsx'
 import { StatTiles, type Stat } from '../components/StatTiles/StatTiles.tsx'
 import { useFocusOnMount } from '../lib/focus.ts'
 import { formatDate, formatDuration, formatNumber, formatPercent } from '../lib/format.ts'
 import { HIGHLIGHTS_INFO, NOTES_INFO, PAGES_INFO, READ_BOOKS_INFO } from '../lib/statInfo.ts'
+import { libraryForYear, readingYears, yearRange } from '../lib/library.ts'
 import { bookSpans, progressCurves, summarize } from '../lib/stats.ts'
 import type { Library } from '../lib/types.ts'
 
@@ -12,11 +13,37 @@ function days(n: number): string {
   return `${formatNumber(n)} ${n === 1 ? 'day' : 'days'}`
 }
 
-export function Dashboard({ library }: { library: Library }) {
+interface Props {
+  library: Library
+  /** Year to show, or null for all years. */
+  year: number | null
+  onYearChange: (year: number | null) => void
+}
+
+export function Dashboard({ library, year, onYearChange }: Props) {
   const headingRef = useFocusOnMount<HTMLHeadingElement>()
-  const summary = useMemo(() => summarize(library.books, library.events), [library])
-  const curves = useMemo(() => progressCurves(library.books, library.firstReads), [library])
-  const spans = useMemo(() => bookSpans(library.books, library.events), [library])
+  const yearSelectId = useId()
+  const years = useMemo(() => readingYears(library.events), [library])
+  const view = useMemo(
+    () => (year === null ? library : libraryForYear(library, year)),
+    [library, year],
+  )
+  const summary = useMemo(
+    () => summarize(view.books, view.events, year === null ? undefined : yearRange(year)),
+    [view, year],
+  )
+  // In a year, the pace chart shows the books finished that year, from wherever they started.
+  const curves = useMemo(() => {
+    if (year === null) return progressCurves(view.books, library.firstReads)
+    const { start, end } = yearRange(year)
+    const finished = view.books.filter(
+      (b) => b.finishedAt !== null && b.finishedAt >= start && b.finishedAt < end,
+    )
+    return progressCurves(finished, library.firstReads)
+  }, [view, library.firstReads, year])
+  const spans = useMemo(() => bookSpans(view.books, view.events), [view])
+  // A streak "up to today" only makes sense when the period includes today.
+  const showCurrentStreak = year === null || year === new Date().getFullYear()
 
   const stats: Stat[] = [
     { label: 'Books', icon: 'book', value: formatNumber(summary.books) },
@@ -31,12 +58,18 @@ export function Dashboard({ library }: { library: Library }) {
       label: 'Total reading time',
       icon: 'clock',
       value: formatDuration(summary.totalTime),
-      detail: summary.firstRead ? `since ${formatDate(summary.firstRead)}` : undefined,
+      detail:
+        year !== null
+          ? `in ${year}`
+          : summary.firstRead
+            ? `since ${formatDate(summary.firstRead)}`
+            : undefined,
     },
     {
       label: 'Pages read',
       icon: 'pages',
       value: formatNumber(summary.readPages),
+      detail: year !== null ? `first read in ${year}` : undefined,
       info: PAGES_INFO,
     },
     {
@@ -62,25 +95,54 @@ export function Dashboard({ library }: { library: Library }) {
       detail: summary.bestDay ? formatDate(summary.bestDay.date) : undefined,
     },
     { label: 'Longest streak', icon: 'flame', value: days(summary.longestStreak) },
-    { label: 'Current streak', icon: 'bolt', value: days(summary.currentStreak) },
+    ...(showCurrentStreak
+      ? [{ label: 'Current streak', icon: 'bolt', value: days(summary.currentStreak) } as Stat]
+      : []),
     {
       label: 'Highlights',
       icon: 'highlighter',
       value: formatNumber(summary.highlights),
+      detail: year !== null ? `in books read in ${year}` : undefined,
       info: HIGHLIGHTS_INFO,
     },
-    { label: 'Notes', icon: 'note', value: formatNumber(summary.notes), info: NOTES_INFO },
+    {
+      label: 'Notes',
+      icon: 'note',
+      value: formatNumber(summary.notes),
+      detail: year !== null ? `in books read in ${year}` : undefined,
+      info: NOTES_INFO,
+    },
   ]
 
   return (
     <>
-      <div className="page-heading">
-        <h1 ref={headingRef} tabIndex={-1}>
-          Your reading
-        </h1>
-        <p className="muted">
-          From <span className="file-name">{library.fileName}</span>
-        </p>
+      <div className="page-heading page-heading-with-filter">
+        <div>
+          <h1 ref={headingRef} tabIndex={-1}>
+            {year === null ? 'Your reading' : `Your reading in ${year}`}
+          </h1>
+          <p className="muted">
+            From <span className="file-name">{library.fileName}</span>
+          </p>
+        </div>
+        {years.length > 1 && (
+          // A separate label: wrapping the select would add the selected option to its name.
+          <div className="year-filter">
+            <label htmlFor={yearSelectId}>Year</label>
+            <select
+              id={yearSelectId}
+              value={year ?? ''}
+              onChange={(e) => onYearChange(e.target.value ? Number(e.target.value) : null)}
+            >
+              <option value="">All years</option>
+              {years.map((y) => (
+                <option key={y} value={y}>
+                  {y}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
       </div>
 
       <section className="section" aria-labelledby="overview-heading">
@@ -90,9 +152,16 @@ export function Dashboard({ library }: { library: Library }) {
         <StatTiles stats={stats} label="Reading overview" />
       </section>
 
-      <ReadingCharts events={library.events} idPrefix="all" curves={curves} spans={spans} />
+      {/* Keyed by year so the chart interval is picked again for the new time span. */}
+      <ReadingCharts
+        key={year ?? 'all'}
+        events={view.events}
+        idPrefix="all"
+        curves={curves}
+        spans={spans}
+      />
 
-      <BooksTable books={library.books} />
+      <BooksTable books={view.books} />
     </>
   )
 }

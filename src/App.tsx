@@ -19,12 +19,15 @@ function App() {
   const [library, setLibrary] = useState<Library | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  // Kept here rather than in Dashboard so it survives a visit to a book page.
+  const [year, setYear] = useState<number | null>(null)
 
   const load = async (getFile: () => Promise<File>) => {
     setLoading(true)
     setError(null)
     try {
       setLibrary(await loadLibrary(await getFile()))
+      setYear(null)
     } catch (e) {
       setError(
         e instanceof DatabaseError ? e.message : 'Something went wrong while reading the file.',
@@ -108,7 +111,7 @@ function App() {
         ) : route.name === 'book' ? (
           <BookPage library={library} bookId={route.bookId} />
         ) : (
-          <Dashboard library={library} />
+          <Dashboard library={library} year={year} onYearChange={setYear} />
         )}
       </main>
     </>

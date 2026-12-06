@@ -289,6 +289,49 @@ h1:focus {
   margin-bottom: 1.5rem;
 }
 
+/* Heading on the left, year filter on the right; the filter wraps below on narrow screens. */
+.page-heading-with-filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.page-heading-with-filter > div {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.year-filter {
+  display: grid;
+  gap: 0.25rem;
+  font-size: 0.875rem;
+  font-weight: 550;
+}
+
+.year-filter select {
+  min-width: 9rem;
+  min-height: 2.5rem;
+  padding: 0.4rem 0.75rem;
+  border: 1px solid var(--axis);
+  border-radius: var(--radius-small);
+  background: var(--surface-raised);
+  color: var(--text);
+  font: inherit;
+  font-weight: 400;
+}
+
+.year-filter select:focus {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+
+/* Older browsers drop this rule (no :focus-visible), so they keep the ring on any focus. */
+.year-filter select:focus:not(:focus-visible) {
+  outline: none;
+}
+
 .section {
   margin-top: 2.5rem;
 }
@@ -1017,6 +1060,18 @@ h1 .badge {
 }
 
 /* Take the items' bottom margin back out of the container's own spacing. */
+.no-flex-gap .page-heading-with-filter {
+  margin-bottom: 0.5rem;
+}
+
+.no-flex-gap .page-heading-with-filter > * {
+  margin: 0 1rem 1rem 0;
+}
+
+.no-flex-gap .page-heading-with-filter > :last-child {
+  margin-right: 0;
+}
+
 .no-flex-gap .section-header {
   margin-bottom: 0.25rem;
 }

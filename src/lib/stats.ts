@@ -50,7 +50,15 @@ function streaks(dayKeys: string[]): { longest: number; current: number } {
   return { longest, current: sinceLast <= 1 ? run : 0 }
 }
 
-export function summarize(books: Book[], events: ReadingEvent[]): Summary {
+/**
+ * `finishedIn` limits the finished books to those that crossed the mark in that time range (for a
+ * year view); without it, every finished book counts.
+ */
+export function summarize(
+  books: Book[],
+  events: ReadingEvent[],
+  finishedIn?: { start: number; end: number },
+): Summary {
   const totals = dailyTotals(events)
   const totalTime = events.reduce((sum, e) => sum + e.duration, 0)
   const readPages = books.reduce((sum, b) => sum + b.readPages, 0)
@@ -63,7 +71,14 @@ export function summarize(books: Book[], events: ReadingEvent[]): Summary {
 
   return {
     books: books.length,
-    finishedBooks: books.filter((b) => b.finished).length,
+    finishedBooks: books.filter(
+      (b) =>
+        b.finished &&
+        (!finishedIn ||
+          (b.finishedAt !== null &&
+            b.finishedAt >= finishedIn.start &&
+            b.finishedAt < finishedIn.end)),
+    ).length,
     totalTime,
     readPages,
     readingDays: totals.size,

@@ -370,6 +370,46 @@ try {
     await page.getByLabel('System').check({ force: true })
     await page.getByLabel('Daily').check({ force: true })
 
+    // Year filter: one option per year with reading (plus "All years"); each year's Books and
+    // Pages read tiles and table rows match SQL on the fixture; the choice survives a visit to a
+    // book page.
+    const yearSelect = page.getByLabel('Year', { exact: true })
+    const yearOptions = await yearSelect.locator('option').allTextContents()
+    const fixtureYears = Object.keys(expected.byYear).sort().reverse()
+    check(
+      'year filter lists every year with reading',
+      JSON.stringify(yearOptions) === JSON.stringify(['All years', ...fixtureYears]),
+      yearOptions.join(', '),
+    )
+    for (const y of fixtureYears) {
+      await yearSelect.selectOption(y)
+      const want = expected.byYear[y]
+      const books = await tile(page, 'Books').textContent()
+      const pages = await tile(page, 'Pages read').textContent()
+      const rows = await page.locator('.books-table tbody tr').count()
+      check(
+        `year ${y}: Books and Pages read tiles and table rows`,
+        books === String(want.books) &&
+          pages === want.pagesRead.toLocaleString('en-US') &&
+          rows === want.books,
+        `books ${books}/${want.books}, pages ${pages}/${want.pagesRead}, rows ${rows}`,
+      )
+      const h1 = await page.locator('h1').textContent()
+      check(`year ${y}: heading names the year`, h1?.includes(y), h1 ?? '')
+    }
+    await shot(page, `dashboard-year-${fixtureYears[fixtureYears.length - 1]}-desktop-light`)
+    const keptYear = fixtureYears[fixtureYears.length - 1]
+    await page.locator('.books-table .book-link').first().click()
+    await page.waitForSelector('.page-heading h1')
+    await page.goBack()
+    await page.waitForSelector('.stat-tiles')
+    check(
+      'year filter survives a visit to a book page',
+      (await yearSelect.inputValue()) === keptYear,
+      await yearSelect.inputValue(),
+    )
+    await yearSelect.selectOption({ label: 'All years' })
+
     await page.getByRole('searchbox', { name: 'Search books' }).fill('earthsea')
     const filtered = await page.locator('.books-table tbody tr').count()
     check('search filters the table', filtered === 1, `got ${filtered} rows`)
@@ -425,8 +465,10 @@ try {
         (await first.locator('.progress-line.is-dimmed').count()) === lines - 1,
     )
     await page.mouse.move(0, 0)
-    // Hover the middle of the last line's hit path (the one drawn on top).
+    // Hover the middle of the last line's hit path (the one drawn on top). The point is in
+    // viewport coordinates, so the plot must be in view whatever earlier checks scrolled to.
     const hit = first.locator('.progress-hit').last()
+    await first.locator('svg').first().scrollIntoViewIfNeeded()
     const pt = await hit.evaluate((el) => {
       const p = el.getPointAtLength(el.getTotalLength() / 2)
       const m = el.getScreenCTM()
